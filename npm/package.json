@@ -1,0 +1,28 @@
+{
+  "name": "save-token-harness",
+  "version": "0.2.1",
+  "description": "CLI and stdio MCP wrapper for save-token-harness (sth): AST context compression, cache-safe LLM proxy, secret scanner, and benchmark suite.",
+  "license": "Apache-2.0",
+  "bin": {
+    "sth": "./bin/sth.js",
+    "save-token-harness": "./bin/sth.js"
+  },
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "llm",
+    "tokens",
+    "ai-agent",
+    "cursor",
+    "claude-code",
+    "antigravity",
+    "codex",
+    "token-optimization"
+  ],
+  "engines": {
+    "node": ">=16"
+  }
+}

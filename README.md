@@ -1,6 +1,7 @@
 # SaveTokens (`save-token-harness`)
 
-[![PyPI version](https://img.shields.io/badge/pypi-v0.2.0-blue.svg)](https://pypi.org/project/save-token-harness/)
+[![PyPI version](https://img.shields.io/badge/pypi-v0.2.1-blue.svg)](https://pypi.org/project/save-token-harness/)
+[![npm version](https://img.shields.io/badge/npm-v0.2.1-cb3837.svg)](https://www.npmjs.com/package/save-token-harness)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![Live Gemini Reduction](https://img.shields.io/badge/live%20Gemini%20tokens--59.89%25-brightgreen.svg)](benchmarks/live_gemini_report.md)
@@ -48,22 +49,23 @@ flowchart LR
 
 ## Quickstart
 
-Install globally or run zero-install with `uvx`:
+Install via **npm** (`npx`), **uvx**, or **pipx**:
 
 ```powershell
-# Run without installing
-uvx --from save-token-harness token-harness init
+# npm (zero-install or global `sth` alias)
+npx -y save-token-harness init
+npm install -g save-token-harness
 
-# Or install permanently
+# Python / uvx / pipx
+uvx --from save-token-harness sth init
 pipx install save-token-harness
-# or: python -m pip install save-token-harness
 ```
 
 Initialize a repository and validate all generated targets:
 
 ```powershell
-token-harness init
-token-harness doctor
+sth init
+sth doctor
 ```
 
 ---

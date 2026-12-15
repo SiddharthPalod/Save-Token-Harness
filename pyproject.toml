@@ -25,6 +25,7 @@ classifiers = [
 
 [project.scripts]
 token-harness = "token_harness.cli:main"
+sth = "token_harness.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["token_harness*"]
