@@ -1,0 +1,93 @@
+{
+  "generated_at": "2026-12-14T16:51:08.668365+00:00",
+  "project_root": "D:\\New folder (4)\\SidFiles\\Projectd\\Goofy-Projects\\SaveTokens",
+  "suite": "builtin",
+  "tokenizer": "tiktoken",
+  "profile": "balanced",
+  "cache_safe": true,
+  "trials_per_task": 5,
+  "summary": {
+    "total_baseline_tokens": 41889.0,
+    "total_harness_tokens": 6645.0,
+    "overall_token_reduction_pct": 84.14,
+    "mean_kv_cache_hit_ratio": 0.884,
+    "overall_pass_rate_pct": 100.0
+  },
+  "tasks": [
+    {
+      "task_id": "symbol_lookup",
+      "description": "AST symbol slice lookup vs. full-file reads",
+      "trials": 5,
+      "baseline_tokens": 668.0,
+      "harness_tokens": 542.0,
+      "token_reduction_pct": 18.86,
+      "baseline_turns": 2.0,
+      "harness_turns": 1.0,
+      "baseline_cost_usd": 0.001102,
+      "harness_cost_usd": 0.000382,
+      "kv_cache_hit_ratio": 0.85,
+      "pass_rate": 100.0,
+      "mean_latency_ms": 168.933
+    },
+    {
+      "task_id": "tiered_context_pack",
+      "description": "Tier-4 target + Tier-3 dependency stubs vs. full-repo reads",
+      "trials": 5,
+      "baseline_tokens": 31395.0,
+      "harness_tokens": 2618.0,
+      "token_reduction_pct": 91.66,
+      "baseline_turns": 22.0,
+      "harness_turns": 1.0,
+      "baseline_cost_usd": 0.051802,
+      "harness_cost_usd": 0.001492,
+      "kv_cache_hit_ratio": 0.9,
+      "pass_rate": 100.0,
+      "mean_latency_ms": 106.856
+    },
+    {
+      "task_id": "cli_output_filter",
+      "description": "CLI output condensation preserving error diagnostics",
+      "trials": 5,
+      "baseline_tokens": 1167.0,
+      "harness_tokens": 172.0,
+      "token_reduction_pct": 85.26,
+      "baseline_turns": 1.0,
+      "harness_turns": 1.0,
+      "baseline_cost_usd": 0.001926,
+      "harness_cost_usd": 0.000121,
+      "kv_cache_hit_ratio": 0.85,
+      "pass_rate": 100.0,
+      "mean_latency_ms": 1.641
+    },
+    {
+      "task_id": "payload_compression",
+      "description": "Out-of-band JSON payload compression (cache-safe)",
+      "trials": 5,
+      "baseline_tokens": 2383.0,
+      "harness_tokens": 212.0,
+      "token_reduction_pct": 91.1,
+      "baseline_turns": 1.0,
+      "harness_turns": 1.0,
+      "baseline_cost_usd": 0.003932,
+      "harness_cost_usd": 0.000121,
+      "kv_cache_hit_ratio": 0.9,
+      "pass_rate": 100.0,
+      "mean_latency_ms": 2.977
+    },
+    {
+      "task_id": "instruction_budget",
+      "description": "Scoped lazy skills vs. always-on bloat (6-turn session)",
+      "trials": 5,
+      "baseline_tokens": 6276.0,
+      "harness_tokens": 3101.0,
+      "token_reduction_pct": 50.59,
+      "baseline_turns": 6.0,
+      "harness_turns": 6.0,
+      "baseline_cost_usd": 0.010355,
+      "harness_cost_usd": 0.0016,
+      "kv_cache_hit_ratio": 0.92,
+      "pass_rate": 100.0,
+      "mean_latency_ms": 0.001
+    }
+  ]
+}

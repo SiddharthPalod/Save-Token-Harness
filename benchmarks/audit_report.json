@@ -1,0 +1,18 @@
+{
+  "generated_at": "2026-12-15T12:29:37.347786+00:00",
+  "telemetry_file": "D:\\New folder (4)\\SidFiles\\Projectd\\Goofy-Projects\\SaveTokens\\.token_harness_telemetry.jsonl",
+  "tokenizer": "tiktoken",
+  "requests": 65,
+  "summary": {
+    "raw_tool_tokens": 0,
+    "compressed_tool_tokens": 0,
+    "saved_tool_tokens": 0,
+    "tool_token_reduction_pct": 0.0,
+    "provider_input_tokens": 161155,
+    "provider_cached_tokens": 61657,
+    "provider_output_tokens": 3274,
+    "live_kv_cache_hit_ratio": 0.3826,
+    "secrets_redacted": 0,
+    "mean_proxy_latency_ms": 1032.078
+  }
+}

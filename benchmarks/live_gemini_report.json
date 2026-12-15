@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-12-15T12:29:36.873583+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "base_url": "http://127.0.0.1:8787",
+  "trials_per_task": 3,
+  "overall_total_token_reduction_pct": 59.89,
+  "total_baseline_tokens": 14505.0,
+  "total_harness_tokens": 5817.67,
+  "tasks": [
+    {
+      "task_id": "ast_bug_localization",
+      "trials": 3,
+      "baseline_input_tokens": 7976,
+      "harness_input_tokens": 4070,
+      "baseline_output_tokens": 67.33,
+      "harness_output_tokens": 26,
+      "total_reduction_pct": 49.08,
+      "baseline_pass_rate_pct": 100.0,
+      "harness_pass_rate_pct": 100.0,
+      "baseline_latency_ms": 1606.94,
+      "harness_latency_ms": 956.66
+    },
+    {
+      "task_id": "test_failure_diagnosis",
+      "trials": 3,
+      "baseline_input_tokens": 1617,
+      "harness_input_tokens": 213,
+      "baseline_output_tokens": 48,
+      "harness_output_tokens": 28.67,
+      "total_reduction_pct": 85.49,
+      "baseline_pass_rate_pct": 100.0,
+      "harness_pass_rate_pct": 100.0,
+      "baseline_latency_ms": 1264.21,
+      "harness_latency_ms": 890.29
+    },
+    {
+      "task_id": "json_payload_triage",
+      "trials": 3,
+      "baseline_input_tokens": 2634,
+      "harness_input_tokens": 257,
+      "baseline_output_tokens": 51,
+      "harness_output_tokens": 16,
+      "total_reduction_pct": 89.83,
+      "baseline_pass_rate_pct": 100.0,
+      "harness_pass_rate_pct": 100.0,
+      "baseline_latency_ms": 912.05,
+      "harness_latency_ms": 786.4
+    },
+    {
+      "task_id": "adapter_caveman_check",
+      "trials": 3,
+      "baseline_input_tokens": 1933,
+      "harness_input_tokens": 1184,
+      "baseline_output_tokens": 178.67,
+      "harness_output_tokens": 23,
+      "total_reduction_pct": 42.84,
+      "baseline_pass_rate_pct": 100.0,
+      "harness_pass_rate_pct": 100.0,
+      "baseline_latency_ms": 1692.2,
+      "harness_latency_ms": 1180.2
+    }
+  ]
+}

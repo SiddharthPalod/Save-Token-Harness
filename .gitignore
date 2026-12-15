@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+dist/
+build/
+.token_harness_index.json
+.token_harness_telemetry.jsonl
+*.txt
