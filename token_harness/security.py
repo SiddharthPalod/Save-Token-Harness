@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import json
 import math
 from pathlib import Path
 import re
-from typing import Iterable
+from typing import Iterable, Sequence
 
 _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("openai_or_anthropic_key", re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{16,}\b")),
@@ -41,11 +42,31 @@ def shannon_entropy(value: str) -> float:
     return -sum((c / length) * math.log2(c / length) for c in counts.values())
 
 
-def redact_text(text: str) -> tuple[str, int]:
-    """Scrub known API keys and Bearer tokens from text, returning (redacted, count)."""
+def load_custom_patterns(path: Path) -> tuple[tuple[str, re.Pattern[str]], ...]:
+    """Load custom org secret regex rules from a JSON dict or newline-delimited file."""
+    raw = path.read_text(encoding="utf-8").strip()
+    if not raw:
+        return ()
+    if raw[0] == "{":
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError("Custom secret rules JSON must be an object of {name: regex}")
+        return tuple((str(name), re.compile(str(pat))) for name, pat in data.items())
+    return tuple(
+        (f"custom_rule_{idx}", re.compile(line.strip()))
+        for idx, line in enumerate(raw.splitlines(), start=1)
+        if line.strip() and not line.strip().startswith("#")
+    )
+
+
+def redact_text(
+    text: str,
+    extra_patterns: Sequence[tuple[str, re.Pattern[str]]] = (),
+) -> tuple[str, int]:
+    """Scrub known API keys, Bearer tokens, and org rules from text."""
     count = 0
     out = text
-    for _, pattern in _SECRET_PATTERNS:
+    for _, pattern in (*_SECRET_PATTERNS, *extra_patterns):
         out, n = pattern.subn(
             lambda m: (m.group(1) + "[REDACTED]") if m.lastindex else "[REDACTED]",
             out,
@@ -54,14 +75,19 @@ def redact_text(text: str) -> tuple[str, int]:
     return out, count
 
 
-def scan_text(text: str, path: str = "<stdin>") -> list[SecretFinding]:
-    """Scan text for credential signatures and high-entropy secret assignments."""
+def scan_text(
+    text: str,
+    path: str = "<stdin>",
+    extra_patterns: Sequence[tuple[str, re.Pattern[str]]] = (),
+) -> list[SecretFinding]:
+    """Scan text for credential signatures, org rules, and high-entropy secret assignments."""
     findings: list[SecretFinding] = []
+    all_patterns = (*_SECRET_PATTERNS, *extra_patterns)
     for line_no, line in enumerate(text.splitlines(), start=1):
         matched = False
-        for kind, pattern in _SECRET_PATTERNS:
+        for kind, pattern in all_patterns:
             if pattern.search(line):
-                redacted, _ = redact_text(line.strip())
+                redacted, _ = redact_text(line.strip(), extra_patterns=extra_patterns)
                 findings.append(SecretFinding(path, line_no, kind, redacted[:100]))
                 matched = True
                 break
@@ -86,7 +112,11 @@ def _iter_scannable_files(root: Path, max_files: int) -> Iterable[Path]:
             break
 
 
-def scan_workspace(root: Path, max_files: int = 500) -> list[SecretFinding]:
+def scan_workspace(
+    root: Path,
+    max_files: int = 500,
+    extra_patterns: Sequence[tuple[str, re.Pattern[str]]] = (),
+) -> list[SecretFinding]:
     """Scan workspace files locally for leaked credentials and high-entropy secrets."""
     resolved = root.resolve()
     findings: list[SecretFinding] = []
@@ -96,5 +126,5 @@ def scan_workspace(root: Path, max_files: int = 500) -> list[SecretFinding]:
         except (OSError, UnicodeDecodeError):
             continue
         rel = file_path.relative_to(resolved).as_posix()
-        findings.extend(scan_text(content, path=rel))
+        findings.extend(scan_text(content, path=rel, extra_patterns=extra_patterns))
     return findings

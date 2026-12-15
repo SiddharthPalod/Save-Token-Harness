@@ -6,4 +6,7 @@ dist/
 build/
 .token_harness_index.json
 .token_harness_telemetry.jsonl
+tenant_keys.json
+secret_rules.json
+.env
 *.txt

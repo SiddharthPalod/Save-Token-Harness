@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import time
-from typing import Any, Callable, Iterable, Iterator, Protocol
+from typing import Any, Callable, Iterable, Iterator, Protocol, Sequence
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -26,6 +27,9 @@ class ProxyConfig:
     redact_secrets: bool = False
     max_lines: int = 50
     telemetry_path: Path | None = None
+    tenant_keys: dict[str, str] | None = None
+    route_model: str | None = None
+    extra_secret_patterns: tuple[tuple[str, re.Pattern[str]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -114,11 +118,13 @@ def _extract_provider_usage(resp_body: bytes) -> dict[str, object]:
     data = _safe_parse_json(resp_body)
     if data is None:
         return {}
+    routed_model = data.get("model")
+    extra: dict[str, object] = {"routed_model": str(routed_model)} if routed_model else {}
     for extractor in _USAGE_EXTRACTORS:
         extracted = extractor.extract(data)
         if extracted is not None:
-            return extracted
-    return {}
+            return {**extracted, **extra}
+    return extra
 
 
 def _extract_sse_chunk_usage(raw_line: bytes) -> dict[str, object]:
@@ -255,12 +261,13 @@ def _process_tool_text(
     cache_safe: bool,
     redact_secrets: bool,
     max_lines: int,
+    extra_patterns: Sequence[tuple[str, re.Pattern[str]]] = (),
 ) -> tuple[str, int, int, int]:
     raw_tokens = estimate_tokens(text)
     updated = text
     redacted = 0
     if redact_secrets:
-        updated, redacted = redact_text(updated)
+        updated, redacted = redact_text(updated, extra_patterns=extra_patterns)
     if compress and len(updated) > 200:
         updated = compress_payload(updated, cache_safe=cache_safe, max_lines=max_lines).compressed_text
     return updated, raw_tokens, estimate_tokens(updated), redacted
@@ -272,9 +279,13 @@ def transform_request_payload(
     cache_safe: bool = True,
     redact_secrets: bool = False,
     max_lines: int = 50,
+    route_model: str | None = None,
+    extra_secret_patterns: Sequence[tuple[str, re.Pattern[str]]] = (),
 ) -> tuple[dict[str, Any], dict[str, object]]:
-    """Compress trailing tool outputs and optionally scrub secrets without busting prefix caches."""
+    """Compress trailing tool outputs, optionally route model, and scrub secrets."""
     transformed = json.loads(json.dumps(payload))
+    if route_model:
+        transformed["model"] = route_model
     messages = transformed.get("messages")
     if not isinstance(messages, list):
         return transformed, {
@@ -303,6 +314,7 @@ def transform_request_payload(
                 cache_safe=cache_safe,
                 redact_secrets=redact_secrets,
                 max_lines=max_lines,
+                extra_patterns=extra_secret_patterns,
             )
             msg["content"] = new_text
             total_raw += r_tok
@@ -319,16 +331,19 @@ def transform_request_payload(
                         cache_safe=cache_safe,
                         redact_secrets=redact_secrets,
                         max_lines=max_lines,
+                        extra_patterns=extra_secret_patterns,
                     )
                     block["content"] = new_text
                     total_raw += r_tok
                     total_comp += c_tok
                     total_redacted += red
                 elif redact_secrets and isinstance(block.get("text"), str):
-                    block["text"], red = redact_text(block["text"])
+                    block["text"], red = redact_text(
+                        block["text"], extra_patterns=extra_secret_patterns
+                    )
                     total_redacted += red
         elif redact_secrets and isinstance(content, str):
-            msg["content"], red = redact_text(content)
+            msg["content"], red = redact_text(content, extra_patterns=extra_secret_patterns)
             total_redacted += red
 
     return transformed, {
@@ -348,6 +363,21 @@ def _record_telemetry(path: Path | None, entry: dict[str, object]) -> None:
         handle.write(json.dumps(entry) + "\n")
 
 
+def _authenticate_tenant(
+    config: ProxyConfig,
+    headers: dict[str, str],
+) -> tuple[str | None, ProxyResponse | None]:
+    if not config.tenant_keys:
+        return "default", None
+    lower_headers = {k.lower(): v for k, v in headers.items()}
+    token = lower_headers.get("x-harness-key", "").strip()
+    tenant = config.tenant_keys.get(token)
+    if not tenant:
+        err = json.dumps({"error": "Unauthorized: invalid or missing X-Harness-Key"}).encode("utf-8")
+        return None, ProxyResponse(401, "application/json", err)
+    return tenant, None
+
+
 def handle_proxy_post(
     config: ProxyConfig,
     path: str,
@@ -358,6 +388,10 @@ def handle_proxy_post(
 ) -> tuple[int, str, bytes]:
     """Process a POST request through the configured transport and record telemetry."""
     t0 = time.perf_counter()
+    tenant, auth_err = _authenticate_tenant(config, headers)
+    if auth_err is not None:
+        return auth_err.status, auth_err.content_type, auth_err.body
+
     payload = _safe_parse_json(raw_body)
     if payload is None:
         return 400, "application/json", json.dumps({"error": "Invalid JSON body"}).encode("utf-8")
@@ -367,7 +401,10 @@ def handle_proxy_post(
         cache_safe=config.cache_safe,
         redact_secrets=config.redact_secrets,
         max_lines=config.max_lines,
+        route_model=config.route_model,
+        extra_secret_patterns=config.extra_secret_patterns,
     )
+    stats = {"tenant": tenant, **stats}
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
 
     if not config.upstream_url:
@@ -403,6 +440,10 @@ def handle_proxy_stream(
 ) -> tuple[int, str, Iterator[bytes]]:
     """Stream an SSE response pass-through and log telemetry once the stream completes."""
     t0 = time.perf_counter()
+    tenant, auth_err = _authenticate_tenant(config, headers)
+    if auth_err is not None:
+        return auth_err.status, auth_err.content_type, iter((auth_err.body,))
+
     payload = _safe_parse_json(raw_body)
     if payload is None:
         err = json.dumps({"error": "Invalid JSON body"}).encode("utf-8")
@@ -413,7 +454,10 @@ def handle_proxy_stream(
         cache_safe=config.cache_safe,
         redact_secrets=config.redact_secrets,
         max_lines=config.max_lines,
+        route_model=config.route_model,
+        extra_secret_patterns=config.extra_secret_patterns,
     )
+    stats = {"tenant": tenant, **stats}
     if not config.upstream_url:
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         res = DryRunTransport(config.telemetry_path).send(

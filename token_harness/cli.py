@@ -27,7 +27,7 @@ from .indexer import (
 )
 from .mcp_server import serve_stdio
 from .proxy import ProxyConfig, run_proxy
-from .security import scan_workspace
+from .security import load_custom_patterns, scan_workspace
 
 
 def _write_artifacts(root: Path, artifacts: list[Artifact], force: bool) -> int:
@@ -204,7 +204,13 @@ def _bench(args: argparse.Namespace) -> int:
 
 def _audit(args: argparse.Namespace) -> int:
     try:
-        report = audit_telemetry(args.telemetry_file, output_dir=args.output_dir)
+        report = audit_telemetry(
+            args.telemetry_file,
+            output_dir=args.output_dir,
+            tenant=args.tenant,
+            input_cost_per_m=args.input_cost_per_m,
+            cached_cost_per_m=args.cached_cost_per_m,
+        )
     except (OSError, ValueError) as exc:
         print(f"Audit failed: {exc}", file=sys.stderr)
         return 2
@@ -217,6 +223,10 @@ def _mcp(args: argparse.Namespace) -> int:
 
 
 def _proxy(args: argparse.Namespace) -> int:
+    tenant_keys = None
+    if args.tenant_keys is not None:
+        tenant_keys = json.loads(args.tenant_keys.read_text(encoding="utf-8"))
+    extra_patterns = load_custom_patterns(args.secret_rules) if args.secret_rules else ()
     cfg = ProxyConfig(
         host=args.host,
         port=args.port,
@@ -225,6 +235,9 @@ def _proxy(args: argparse.Namespace) -> int:
         redact_secrets=args.redact_secrets,
         max_lines=args.max_lines,
         telemetry_path=args.telemetry_file,
+        tenant_keys=tenant_keys,
+        route_model=args.route_model,
+        extra_secret_patterns=extra_patterns,
     )
     return run_proxy(cfg)
 
@@ -241,7 +254,8 @@ def _verify(args: argparse.Namespace) -> int:
 
 
 def _scan(args: argparse.Namespace) -> int:
-    findings = scan_workspace(args.path)
+    extra_patterns = load_custom_patterns(args.secret_rules) if args.secret_rules else ()
+    findings = scan_workspace(args.path, extra_patterns=extra_patterns)
     if args.json:
         print(json.dumps([f.to_dict() for f in findings], indent=2))
     elif not findings:
@@ -310,6 +324,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path(".token_harness_telemetry.jsonl"),
     )
     audit_parser.add_argument("--output-dir", type=Path, default=None)
+    audit_parser.add_argument("--tenant", default=None, help="filter audit report to one tenant")
+    audit_parser.add_argument("--input-cost-per-m", type=float, default=3.00)
+    audit_parser.add_argument("--cached-cost-per-m", type=float, default=0.30)
 
     mcp_parser = subparsers.add_parser("mcp", help="run the stdio MCP server")
     mcp_parser.add_argument("path", nargs="?", type=Path, default=Path.cwd())
@@ -326,6 +343,9 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path(".token_harness_telemetry.jsonl"),
     )
+    proxy_parser.add_argument("--tenant-keys", type=Path, default=None, help="JSON map of {api_key: tenant_id}")
+    proxy_parser.add_argument("--route-model", default=None, help="override model (e.g. openrouter/auto-code)")
+    proxy_parser.add_argument("--secret-rules", type=Path, default=None, help="custom org secret regex file")
 
     context_parser = subparsers.add_parser("context", help="render 4-tier hierarchical AST context")
     context_parser.add_argument("path", nargs="?", type=Path, default=Path.cwd())
@@ -339,6 +359,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan_parser = subparsers.add_parser("scan", help="scan workspace for hardcoded secrets")
     scan_parser.add_argument("path", nargs="?", type=Path, default=Path.cwd())
     scan_parser.add_argument("--json", action="store_true")
+    scan_parser.add_argument("--secret-rules", type=Path, default=None, help="custom org secret regex file")
     return parser
 
 

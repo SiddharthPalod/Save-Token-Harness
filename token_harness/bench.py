@@ -596,10 +596,47 @@ def render_markdown_report(report: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
+def _aggregate_audit_bucket(
+    entries: list[dict[str, object]],
+    input_cost_per_m: float,
+    cached_cost_per_m: float,
+) -> dict[str, object]:
+    raw_tokens = sum(int(e.get("raw_tokens", 0)) for e in entries)
+    compressed_tokens = sum(int(e.get("compressed_tokens", 0)) for e in entries)
+    saved_tokens = sum(int(e.get("saved_tokens", 0)) for e in entries)
+    provider_in = sum(int(e.get("provider_input_tokens", 0)) for e in entries)
+    provider_cached = sum(int(e.get("provider_cached_tokens", 0)) for e in entries)
+    provider_out = sum(int(e.get("provider_output_tokens", 0)) for e in entries)
+    secrets_redacted = sum(int(e.get("secrets_redacted", 0)) for e in entries)
+    latencies = [float(e.get("latency_ms", 0.0)) for e in entries]
+
+    dollars_saved_comp = (saved_tokens / 1_000_000.0) * input_cost_per_m
+    dollars_saved_cache = (provider_cached / 1_000_000.0) * max(
+        0.0, input_cost_per_m - cached_cost_per_m
+    )
+    return {
+        "requests": len(entries),
+        "raw_tool_tokens": raw_tokens,
+        "compressed_tool_tokens": compressed_tokens,
+        "saved_tool_tokens": saved_tokens,
+        "tool_token_reduction_pct": round((saved_tokens / raw_tokens) * 100.0, 2) if raw_tokens else 0.0,
+        "provider_input_tokens": provider_in,
+        "provider_cached_tokens": provider_cached,
+        "provider_output_tokens": provider_out,
+        "live_kv_cache_hit_ratio": round((provider_cached / provider_in), 4) if provider_in else 0.0,
+        "estimated_dollars_saved": round(dollars_saved_comp + dollars_saved_cache, 4),
+        "secrets_redacted": secrets_redacted,
+        "mean_proxy_latency_ms": round(statistics.mean(latencies), 3),
+    }
+
+
 def audit_telemetry(
     telemetry_path: Path,
     *,
     output_dir: Path | None = None,
+    tenant: str | None = None,
+    input_cost_per_m: float = _INPUT_COST_PER_M,
+    cached_cost_per_m: float = _CACHED_INPUT_COST_PER_M,
 ) -> dict[str, object]:
     """Audit real captured proxy/provider telemetry JSONL and write JSON + Markdown reports."""
     if not telemetry_path.is_file():
@@ -610,34 +647,25 @@ def audit_telemetry(
         for line in telemetry_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    if tenant is not None:
+        entries = [e for e in entries if e.get("tenant", "default") == tenant]
     if not entries:
-        raise ValueError(f"Telemetry file {telemetry_path} contains no records")
+        raise ValueError(f"Telemetry file {telemetry_path} contains no matching records")
 
-    raw_tokens = sum(int(e.get("raw_tokens", 0)) for e in entries)
-    compressed_tokens = sum(int(e.get("compressed_tokens", 0)) for e in entries)
-    saved_tokens = sum(int(e.get("saved_tokens", 0)) for e in entries)
-    provider_in = sum(int(e.get("provider_input_tokens", 0)) for e in entries)
-    provider_cached = sum(int(e.get("provider_cached_tokens", 0)) for e in entries)
-    provider_out = sum(int(e.get("provider_output_tokens", 0)) for e in entries)
-    secrets_redacted = sum(int(e.get("secrets_redacted", 0)) for e in entries)
-    latencies = [float(e.get("latency_ms", 0.0)) for e in entries]
+    by_tenant: dict[str, list[dict[str, object]]] = {}
+    for entry in entries:
+        t_id = str(entry.get("tenant") or "default")
+        by_tenant.setdefault(t_id, []).append(entry)
 
     report: dict[str, object] = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "telemetry_file": str(telemetry_path.resolve()),
         "tokenizer": tokenizer_backend(),
         "requests": len(entries),
-        "summary": {
-            "raw_tool_tokens": raw_tokens,
-            "compressed_tool_tokens": compressed_tokens,
-            "saved_tool_tokens": saved_tokens,
-            "tool_token_reduction_pct": round((saved_tokens / raw_tokens) * 100.0, 2) if raw_tokens else 0.0,
-            "provider_input_tokens": provider_in,
-            "provider_cached_tokens": provider_cached,
-            "provider_output_tokens": provider_out,
-            "live_kv_cache_hit_ratio": round((provider_cached / provider_in), 4) if provider_in else 0.0,
-            "secrets_redacted": secrets_redacted,
-            "mean_proxy_latency_ms": round(statistics.mean(latencies), 3),
+        "summary": _aggregate_audit_bucket(entries, input_cost_per_m, cached_cost_per_m),
+        "tenants": {
+            t_id: _aggregate_audit_bucket(t_entries, input_cost_per_m, cached_cost_per_m)
+            for t_id, t_entries in sorted(by_tenant.items())
         },
     }
 
@@ -654,20 +682,35 @@ def audit_telemetry(
 
 def render_audit_markdown(report: dict[str, object]) -> str:
     s = report["summary"]
-    return "\n".join(
-        [
-            "# Token Minimization Harness — Live Usage Audit",
-            "",
-            f"- **Generated:** `{report['generated_at']}`",
-            f"- **Telemetry:** `{report['telemetry_file']}` (`requests={report['requests']}`)",
-            f"- **Tokenizer:** `{report['tokenizer']}`",
-            f"- **Tool-output reduction:** **{s['tool_token_reduction_pct']}%** "
-            f"({s['raw_tool_tokens']} -> {s['compressed_tool_tokens']} tokens)",
-            f"- **Live provider input tokens:** `{s['provider_input_tokens']}` "
-            f"(cached: `{s['provider_cached_tokens']}`, KV-hit ratio: `{s['live_kv_cache_hit_ratio']}`)",
-            f"- **Live provider output tokens:** `{s['provider_output_tokens']}`",
-            f"- **Secrets redacted:** `{s['secrets_redacted']}` | "
-            f"**Mean proxy latency:** `{s['mean_proxy_latency_ms']} ms`",
-            "",
-        ]
-    )
+    lines = [
+        "# Token Minimization Harness — Live Usage Audit",
+        "",
+        f"- **Generated:** `{report['generated_at']}`",
+        f"- **Telemetry:** `{report['telemetry_file']}` (`requests={report['requests']}`)",
+        f"- **Tokenizer:** `{report['tokenizer']}`",
+        f"- **Tool-output reduction:** **{s['tool_token_reduction_pct']}%** "
+        f"({s['raw_tool_tokens']} -> {s['compressed_tool_tokens']} tokens)",
+        f"- **Live provider input tokens:** `{s['provider_input_tokens']}` "
+        f"(cached: `{s['provider_cached_tokens']}`, KV-hit ratio: `{s['live_kv_cache_hit_ratio']}`)",
+        f"- **Live provider output tokens:** `{s['provider_output_tokens']}`",
+        f"- **Estimated ROI saved:** **`${s['estimated_dollars_saved']}`**",
+        f"- **Secrets redacted:** `{s['secrets_redacted']}` | "
+        f"**Mean proxy latency:** `{s['mean_proxy_latency_ms']} ms`",
+        "",
+    ]
+    tenants = report.get("tenants") or {}
+    if len(tenants) > 1:
+        lines.extend(
+            [
+                "| Tenant | Requests | Tool Saved | Cached Tokens | Secrets Redacted | Est. `$` Saved |",
+                "| --- | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for t_id, ts in tenants.items():
+            lines.append(
+                f"| `{t_id}` | {ts['requests']} | {ts['saved_tool_tokens']} | "
+                f"{ts['provider_cached_tokens']} | {ts['secrets_redacted']} | "
+                f"`${ts['estimated_dollars_saved']}` |"
+            )
+        lines.append("")
+    return "\n".join(lines)

@@ -13,7 +13,7 @@ from token_harness.proxy import (
     handle_proxy_stream,
     transform_request_payload,
 )
-from token_harness.security import scan_workspace
+from token_harness.security import load_custom_patterns, scan_workspace
 
 
 class EnterpriseTests(unittest.TestCase):
@@ -365,6 +365,82 @@ class EnterpriseTests(unittest.TestCase):
             self.assertEqual(len(findings), 1)
             self.assertEqual(findings[0].path, "config.py")
             self.assertEqual(main(["scan", directory]), 1)
+
+    def test_tenant_auth_route_model_custom_secrets_and_roi_audit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            rules_file = root / "rules.json"
+            rules_file.write_text(
+                json.dumps({"acme_token": r"ACME_SEC_[A-Z0-9]{10}"}),
+                encoding="utf-8",
+            )
+            custom_patterns = load_custom_patterns(rules_file)
+            telemetry_file = root / "telemetry.jsonl"
+
+            def openrouter_upstream(target_url, encoded_body, forward_headers):
+                req_json = json.loads(encoded_body.decode("utf-8"))
+                self.assertEqual(req_json["model"], "openrouter/auto-code")
+                self.assertIn("[REDACTED]", req_json["messages"][0]["content"])
+                resp = json.dumps(
+                    {
+                        "model": "google/gemini-2.5-flash",
+                        "usage": {
+                            "prompt_tokens": 10000,
+                            "completion_tokens": 200,
+                            "prompt_tokens_details": {"cached_tokens": 8000},
+                        },
+                    }
+                ).encode("utf-8")
+                return 200, "application/json", resp
+
+            cfg = ProxyConfig(
+                upstream_url="https://openrouter.ai/api",
+                cache_safe=True,
+                redact_secrets=True,
+                telemetry_path=telemetry_file,
+                tenant_keys={"sth_acme": "acme", "sth_beta": "beta"},
+                route_model="openrouter/auto-code",
+                extra_secret_patterns=custom_patterns,
+            )
+            body = json.dumps(
+                {
+                    "model": "gpt-4o",
+                    "messages": [{"role": "user", "content": "token ACME_SEC_ABCDEF1234"}],
+                }
+            ).encode("utf-8")
+
+            # Missing key -> 401
+            st_unauth, _, _ = handle_proxy_post(cfg, "/v1/chat/completions", {}, body)
+            self.assertEqual(st_unauth, 401)
+
+            # Valid tenant keys -> 200 and separate tenant telemetry
+            st1, _, _ = handle_proxy_post(
+                cfg,
+                "/v1/chat/completions",
+                {"X-Harness-Key": "sth_acme"},
+                body,
+                upstream_sender=openrouter_upstream,
+            )
+            st2, _, _ = handle_proxy_post(
+                cfg,
+                "/v1/chat/completions",
+                {"X-Harness-Key": "sth_beta"},
+                body,
+                upstream_sender=openrouter_upstream,
+            )
+            self.assertEqual(st1, 200)
+            self.assertEqual(st2, 200)
+
+            out_dir = root / "benchmarks"
+            self.assertEqual(
+                main(["audit", "--telemetry-file", str(telemetry_file), "--output-dir", str(out_dir)]),
+                0,
+            )
+            audit = json.loads((out_dir / "audit_report.json").read_text(encoding="utf-8"))
+            self.assertGreater(audit["summary"]["estimated_dollars_saved"], 0.0)
+            self.assertIn("acme", audit["tenants"])
+            self.assertIn("beta", audit["tenants"])
+            self.assertEqual(audit["tenants"]["acme"]["secrets_redacted"], 1)
 
 
 if __name__ == "__main__":
