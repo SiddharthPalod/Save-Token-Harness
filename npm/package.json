@@ -1,6 +1,6 @@
 {
   "name": "save-token-harness",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "CLI and stdio MCP wrapper for save-token-harness (sth): AST context compression, cache-safe LLM proxy, secret scanner, and benchmark suite.",
   "license": "Apache-2.0",
   "bin": {
