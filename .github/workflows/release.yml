@@ -47,5 +47,6 @@ jobs:
         with:
           node-version: "22"
       - run: npm install -g npm@latest
+      - run: cp README.md npm/README.md
       - run: npm publish --access public
         working-directory: npm

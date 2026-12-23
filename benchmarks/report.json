@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-14T16:51:08.668365+00:00",
-  "project_root": "D:\\New folder (4)\\SidFiles\\Projectd\\Goofy-Projects\\SaveTokens",
+  "generated_at": "2026-12-22T22:21:07.986272+00:00",
+  "project_root": "D:\\New folder (4)\\SidFiles\\Projectd\\Goofy-Projects\\SaveTokens\\save-token-harness",
   "suite": "builtin",
   "tokenizer": "tiktoken",
   "profile": "balanced",
   "cache_safe": true,
   "trials_per_task": 5,
   "summary": {
-    "total_baseline_tokens": 41889.0,
-    "total_harness_tokens": 6645.0,
-    "overall_token_reduction_pct": 84.14,
+    "total_baseline_tokens": 55378.0,
+    "total_harness_tokens": 7357.0,
+    "overall_token_reduction_pct": 86.71,
     "mean_kv_cache_hit_ratio": 0.884,
     "overall_pass_rate_pct": 100.0
   },
@@ -18,31 +18,31 @@
       "task_id": "symbol_lookup",
       "description": "AST symbol slice lookup vs. full-file reads",
       "trials": 5,
-      "baseline_tokens": 668.0,
-      "harness_tokens": 542.0,
-      "token_reduction_pct": 18.86,
+      "baseline_tokens": 3653.0,
+      "harness_tokens": 390.0,
+      "token_reduction_pct": 89.32,
       "baseline_turns": 2.0,
       "harness_turns": 1.0,
-      "baseline_cost_usd": 0.001102,
-      "harness_cost_usd": 0.000382,
+      "baseline_cost_usd": 0.006027,
+      "harness_cost_usd": 0.000275,
       "kv_cache_hit_ratio": 0.85,
       "pass_rate": 100.0,
-      "mean_latency_ms": 168.933
+      "mean_latency_ms": 517.414
     },
     {
       "task_id": "tiered_context_pack",
       "description": "Tier-4 target + Tier-3 dependency stubs vs. full-repo reads",
       "trials": 5,
-      "baseline_tokens": 31395.0,
-      "harness_tokens": 2618.0,
-      "token_reduction_pct": 91.66,
-      "baseline_turns": 22.0,
+      "baseline_tokens": 40471.0,
+      "harness_tokens": 2554.0,
+      "token_reduction_pct": 93.69,
+      "baseline_turns": 25.0,
       "harness_turns": 1.0,
-      "baseline_cost_usd": 0.051802,
-      "harness_cost_usd": 0.001492,
+      "baseline_cost_usd": 0.066777,
+      "harness_cost_usd": 0.001456,
       "kv_cache_hit_ratio": 0.9,
       "pass_rate": 100.0,
-      "mean_latency_ms": 106.856
+      "mean_latency_ms": 165.389
     },
     {
       "task_id": "cli_output_filter",
@@ -57,7 +57,7 @@
       "harness_cost_usd": 0.000121,
       "kv_cache_hit_ratio": 0.85,
       "pass_rate": 100.0,
-      "mean_latency_ms": 1.641
+      "mean_latency_ms": 1.552
     },
     {
       "task_id": "payload_compression",
@@ -72,22 +72,22 @@
       "harness_cost_usd": 0.000121,
       "kv_cache_hit_ratio": 0.9,
       "pass_rate": 100.0,
-      "mean_latency_ms": 2.977
+      "mean_latency_ms": 2.947
     },
     {
       "task_id": "instruction_budget",
       "description": "Scoped lazy skills vs. always-on bloat (6-turn session)",
       "trials": 5,
-      "baseline_tokens": 6276.0,
-      "harness_tokens": 3101.0,
-      "token_reduction_pct": 50.59,
+      "baseline_tokens": 7704.0,
+      "harness_tokens": 4029.0,
+      "token_reduction_pct": 47.7,
       "baseline_turns": 6.0,
       "harness_turns": 6.0,
-      "baseline_cost_usd": 0.010355,
-      "harness_cost_usd": 0.0016,
+      "baseline_cost_usd": 0.012712,
+      "harness_cost_usd": 0.002079,
       "kv_cache_hit_ratio": 0.92,
       "pass_rate": 100.0,
-      "mean_latency_ms": 0.001
+      "mean_latency_ms": 0.008
     }
   ]
 }

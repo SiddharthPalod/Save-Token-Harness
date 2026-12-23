@@ -4,6 +4,7 @@ import ast
 from dataclasses import asdict, dataclass
 import difflib
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any, Callable, Iterable, Protocol
@@ -221,15 +222,16 @@ _EXTRACTOR_REGISTRY: dict[str, SymbolExtractor] = {
 
 def _iter_source_files(root: Path, max_files: int) -> Iterable[Path]:
     count = 0
-    for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.suffix not in _EXTRACTOR_REGISTRY:
-            continue
-        if any(part in _SKIP_DIRS for part in path.relative_to(root).parts):
-            continue
-        yield path
-        count += 1
-        if count >= max_files:
-            break
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_DIRS)
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            if path.suffix not in _EXTRACTOR_REGISTRY:
+                continue
+            yield path
+            count += 1
+            if count >= max_files:
+                return
 
 
 _INDEX_CACHE_FILE = ".token_harness_index.json"

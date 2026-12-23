@@ -1,11 +1,11 @@
 # SaveTokens (`save-token-harness`)
 
-[![PyPI version](https://img.shields.io/badge/pypi-v0.2.4-blue.svg)](https://pypi.org/project/save-token-harness/)
-[![npm version](https://img.shields.io/badge/npm-v0.2.4-cb3837.svg)](https://www.npmjs.com/package/save-token-harness)
+[![PyPI version](https://img.shields.io/badge/pypi-v0.2.5-blue.svg)](https://pypi.org/project/save-token-harness/)
+[![npm version](https://img.shields.io/badge/npm-v0.2.5-cb3837.svg)](https://www.npmjs.com/package/save-token-harness)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![Live Gemini Reduction](https://img.shields.io/badge/live%20Gemini%20tokens--59.89%25-brightgreen.svg)](benchmarks/live_gemini_report.md)
-[![AST Context Reduction](https://img.shields.io/badge/AST%20context--91.66%25-brightgreen.svg)](benchmarks/report.md)
+[![AST Context Reduction](https://img.shields.io/badge/AST%20context--93.69%25-brightgreen.svg)](benchmarks/report.md)
 
 **Deterministic AST context compression, cache-safe LLM proxy, stdio MCP server, and pre-flight security harness for AI coding agents.**
 
@@ -89,18 +89,18 @@ Measured end-to-end through `token-harness proxy` (`http://127.0.0.1:8787`) acro
 
 ### 2. Offline Structural A/B Suite (`--trials 5`)
 
-Measured via `token-harness bench . --trials 5` ([`benchmarks/report.md`](benchmarks/report.md), `balanced` profile, `cache_safe=True`):
+Measured on this repository via `token-harness bench . --trials 5` ([`benchmarks/report.md`](benchmarks/report.md), `balanced` profile, `cache_safe=True`):
 
-* **Overall token reduction:** **84.14%** (`41,889.0` → `6,645.0` est. tokens)
+* **Overall token reduction:** **86.71%** (`55,378.0` → `7,357.0` est. tokens)
 * **Mean KV-cache hit ratio:** `0.884` | **Preservation rate:** `100.0%`
 
 | Task | Baseline Tokens | Harness Tokens | Reduction | Turns |
 | --- | ---: | ---: | ---: | ---: |
-| `tiered_context_pack` | 31395.0 | 2618.0 | **91.66%** | 22.0 → 1.0 |
+| `tiered_context_pack` | 40471.0 | 2554.0 | **93.69%** | 25.0 → 1.0 |
 | `payload_compression` | 2383.0 | 212.0 | **91.10%** | 1.0 → 1.0 |
+| `symbol_lookup` | 3653.0 | 390.0 | **89.32%** | 2.0 → 1.0 |
 | `cli_output_filter` | 1167.0 | 172.0 | **85.26%** | 1.0 → 1.0 |
-| `instruction_budget` | 6276.0 | 3101.0 | **50.59%** | 6.0 → 6.0 |
-| `symbol_lookup` | 668.0 | 542.0 | **18.86%** | 2.0 → 1.0 |
+| `instruction_budget` | 7704.0 | 4029.0 | **47.70%** | 6.0 → 6.0 |
 
 ---
 
