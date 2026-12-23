@@ -11,6 +11,9 @@
 
 `save-token-harness` eliminates context bloat across **Google Antigravity**, **Claude Code**, **Cursor**, and **Codex** without sacrificing patch or diagnostic accuracy (**100.0% pass rate** on paired live Gemini API trials).
 
+[![SaveTokenHarness Demo](https://img.youtube.com/vi/wiIqVQoGav8/maxresdefault.jpg)](https://youtu.be/wiIqVQoGav8)
+[Watch the full demo on YouTube](https://youtu.be/wiIqVQoGav8)
+
 ---
 
 ## Why `save-token-harness`?
