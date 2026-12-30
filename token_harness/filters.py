@@ -13,9 +13,12 @@ _PROGRESS_RE = re.compile(r"^\s*(?:\[?[#=\->.]+\]?\s*\d+%|\d+/\d+\s+\[.*\]|Downl
 _PASSING_TEST_RE = re.compile(r"^(?:test_[\w.]+.*?\.\.\.\s*ok|PASS\s+|✓\s+|\s*ok\s+\d+\s+)")
 _BOILERPLATE_PREFIX_RE = re.compile(r"^(Created|Updated|OK:\s+Found|Initialized)\s+")
 _SEPARATOR_RE = re.compile(r"^[-=_*]{4,}(?:\s+[-=_*]{4,})*$")
-_MULTI_SPACE_RE = re.compile(r" {3,}")
+_MULTI_SPACE_RE = re.compile(r"(?<=\S) {3,}")
 _IMPORTANT_RE = re.compile(
-    r"(?i)\b(error|fail(?:ed|ure)?|exception|traceback|warn(?:ing)?|fatal|panic|assert|critical)\b"
+    r"(?i)(?:[a-z_]*(?:error|exception)\b"
+    r"|\b(?:fail(?:ed|ure)?|traceback|warn(?:ing)?|fatal|panic|assert|critical"
+    r"|denied|refused|timed?\s*out|segfault|killed|not\s+found|invalid|unexpected|mismatch)\b"
+    r"|^\s*E\s+|File\s+\".*?\",\s+line\s+\d+)"
 )
 
 
@@ -78,6 +81,9 @@ class _BuiltinBackend:
     def execute(self, command: Sequence[str], max_lines: int) -> FilterResult:
         raw, code = _run_subprocess(command)
         res = filter_text(raw, max_lines=max_lines, backend="builtin")
+        if code != 0 and not res.filtered_text.strip():
+            tokens = estimate_tokens(raw)
+            return FilterResult(raw, raw, tokens, tokens, "builtin", exit_code=code)
         return FilterResult(
             raw_text=res.raw_text,
             filtered_text=res.filtered_text,
@@ -144,7 +150,8 @@ def filter_text(text: str, max_lines: int = 60, backend: str = "builtin") -> Fil
         head_count = max(4, effective_limit // 3)
         tail_count = max(6, effective_limit // 2)
         selected = set(range(head_count)) | set(range(len(kept) - tail_count, len(kept)))
-        selected |= important_indices
+        for idx in important_indices:
+            selected.update(range(max(0, idx - 3), min(len(kept), idx + 4)))
 
         condensed: list[str] = []
         last_idx = -1

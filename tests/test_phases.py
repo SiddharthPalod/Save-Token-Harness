@@ -19,6 +19,21 @@ class PhaseTests(unittest.TestCase):
         self.assertIn("AssertionError: boom", res.filtered_text)
         self.assertIn("FAIL: test_broken", res.filtered_text)
 
+    def test_filter_preserves_multiline_traceback_and_silent_failure_context(self):
+        noise_before = [f"step_{i}: compiling module_{i}" for i in range(60)]
+        failure_block = [
+            '  File "app.py", line 42, in compute',
+            "    return total / count",
+            "ZeroDivisionError: division by zero",
+            "Expected: 42",
+            "Actual: 0",
+        ]
+        noise_after = [f"cleanup_{i}: done" for i in range(60)]
+        res = filter_text("\n".join(noise_before + failure_block + noise_after), max_lines=30)
+        self.assertLess(res.filtered_tokens, res.raw_tokens)
+        for expected in failure_block:
+            self.assertIn(expected, res.filtered_text)
+
     def test_compress_payload_summarizes_large_json(self):
         data = {"items": [{"id": i, "msg": "hello " * 30} for i in range(25)]}
         res = compress_payload(json.dumps(data), cache_safe=True)
