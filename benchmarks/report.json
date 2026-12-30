@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T22:21:07.986272+00:00",
+  "generated_at": "2026-12-30T11:52:04.639200+00:00",
   "project_root": "D:\\New folder (4)\\SidFiles\\Projectd\\Goofy-Projects\\SaveTokens\\save-token-harness",
   "suite": "builtin",
   "tokenizer": "tiktoken",
@@ -7,9 +7,9 @@
   "cache_safe": true,
   "trials_per_task": 5,
   "summary": {
-    "total_baseline_tokens": 55378.0,
-    "total_harness_tokens": 7357.0,
-    "overall_token_reduction_pct": 86.71,
+    "total_baseline_tokens": 55704.0,
+    "total_harness_tokens": 7307.0,
+    "overall_token_reduction_pct": 86.88,
     "mean_kv_cache_hit_ratio": 0.884,
     "overall_pass_rate_pct": 100.0
   },
@@ -27,22 +27,22 @@
       "harness_cost_usd": 0.000275,
       "kv_cache_hit_ratio": 0.85,
       "pass_rate": 100.0,
-      "mean_latency_ms": 517.414
+      "mean_latency_ms": 160.943
     },
     {
       "task_id": "tiered_context_pack",
       "description": "Tier-4 target + Tier-3 dependency stubs vs. full-repo reads",
       "trials": 5,
-      "baseline_tokens": 40471.0,
-      "harness_tokens": 2554.0,
-      "token_reduction_pct": 93.69,
+      "baseline_tokens": 40797.0,
+      "harness_tokens": 2504.0,
+      "token_reduction_pct": 93.86,
       "baseline_turns": 25.0,
       "harness_turns": 1.0,
-      "baseline_cost_usd": 0.066777,
-      "harness_cost_usd": 0.001456,
+      "baseline_cost_usd": 0.067315,
+      "harness_cost_usd": 0.001427,
       "kv_cache_hit_ratio": 0.9,
       "pass_rate": 100.0,
-      "mean_latency_ms": 165.389
+      "mean_latency_ms": 179.51
     },
     {
       "task_id": "cli_output_filter",
@@ -57,7 +57,7 @@
       "harness_cost_usd": 0.000121,
       "kv_cache_hit_ratio": 0.85,
       "pass_rate": 100.0,
-      "mean_latency_ms": 1.552
+      "mean_latency_ms": 3.04
     },
     {
       "task_id": "payload_compression",
@@ -72,7 +72,7 @@
       "harness_cost_usd": 0.000121,
       "kv_cache_hit_ratio": 0.9,
       "pass_rate": 100.0,
-      "mean_latency_ms": 2.947
+      "mean_latency_ms": 3.675
     },
     {
       "task_id": "instruction_budget",
@@ -87,7 +87,7 @@
       "harness_cost_usd": 0.002079,
       "kv_cache_hit_ratio": 0.92,
       "pass_rate": 100.0,
-      "mean_latency_ms": 0.008
+      "mean_latency_ms": 0.001
     }
   ]
 }
